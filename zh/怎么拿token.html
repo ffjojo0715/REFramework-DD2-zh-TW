@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>拿 GitHub Token —— 手把手</title>
+<style>
+  :root{
+    --bg:#08080c;
+    --panel:#12121a;
+    --panel2:#171722;
+    --line:#26263a;
+    --txt:#e8e8f0;
+    --dim:#9a9ab0;
+    --purple:#8B5CF6;
+    --purple-dim:#6d45c8;
+    --green:#34d399;
+    --amber:#fbbf24;
+    --red:#f87171;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1100px 600px at 15% -10%, rgba(139,92,246,.16), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(139,92,246,.08), transparent 55%),
+      var(--bg);
+    color:var(--txt);
+    font-family:"Noto Sans SC","Microsoft YaHei","PingFang SC",-apple-system,sans-serif;
+    font-size:clamp(16px,1.05vw,19px);
+    line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:860px;margin:0 auto;padding:48px 28px 90px}
+
+  header{margin-bottom:40px}
+  .kicker{
+    display:inline-block;font-size:13px;letter-spacing:.18em;
+    color:var(--purple);border:1px solid rgba(139,92,246,.35);
+    padding:5px 13px;border-radius:100px;margin-bottom:20px;
+  }
+  h1{
+    font-size:clamp(28px,3.4vw,44px);line-height:1.25;margin:0 0 16px;
+    font-weight:800;letter-spacing:-.01em;
+  }
+  h1 em{font-style:normal;color:var(--purple)}
+  .lede{font-size:clamp(17px,1.3vw,21px);color:var(--dim);margin:0;max-width:62ch}
+
+  .metabar{
+    display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;
+  }
+  .meta{
+    background:var(--panel);border:1px solid var(--line);
+    border-radius:12px;padding:11px 17px;font-size:15px;color:var(--dim);
+  }
+  .meta b{color:var(--txt);font-weight:700}
+
+  /* ---------- 步骤 ---------- */
+  .step{
+    background:linear-gradient(180deg,var(--panel) 0%,var(--panel2) 100%);
+    border:1px solid var(--line);border-radius:18px;
+    padding:26px 28px;margin-bottom:20px;position:relative;
+  }
+  .step.done{border-color:rgba(52,211,153,.45)}
+  .stephead{display:flex;align-items:flex-start;gap:18px;margin-bottom:14px}
+  .num{
+    flex:0 0 auto;width:42px;height:42px;border-radius:12px;
+    background:rgba(139,92,246,.14);border:1px solid rgba(139,92,246,.4);
+    color:var(--purple);font-weight:800;font-size:19px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .step.done .num{background:rgba(52,211,153,.14);border-color:rgba(52,211,153,.5);color:var(--green)}
+  .step.done .num::after{content:"✓"}
+  .step.done .num span{display:none}
+  .steptitle{font-size:clamp(18px,1.5vw,23px);font-weight:700;margin:4px 0 0;line-height:1.4}
+  .stepbody{padding-left:60px}
+  .stepbody p{margin:0 0 12px}
+
+  .checkline{
+    display:flex;align-items:center;gap:11px;margin-top:16px;
+    font-size:15px;color:var(--dim);cursor:pointer;user-select:none;
+  }
+  .checkline input{
+    width:20px;height:20px;accent-color:var(--green);cursor:pointer;flex:0 0 auto;
+  }
+
+  /* ---------- 示意界面 ---------- */
+  .mock{
+    background:#0c0c14;border:1px solid var(--line);border-radius:12px;
+    padding:18px 20px;margin:14px 0 4px;font-size:14.5px;
+  }
+  .mock .mtag{
+    font-size:11.5px;color:#6b6b85;letter-spacing:.1em;margin-bottom:12px;
+    text-transform:uppercase;
+  }
+  .mrow{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:14px;padding:9px 0;border-bottom:1px dashed #1e1e30;
+  }
+  .mrow:last-child{border-bottom:none}
+  .mlabel{color:var(--txt);font-weight:600}
+  .mhint{color:#7c7c96;font-size:13px;font-weight:400;display:block;margin-top:2px}
+  .mval{
+    flex:0 0 auto;background:#1a1a28;border:1px solid #33334d;
+    border-radius:8px;padding:5px 12px;color:var(--dim);font-size:13.5px;
+  }
+  .mval.hot{border-color:var(--purple);color:var(--purple);background:rgba(139,92,246,.1);font-weight:700}
+  .mval.ok{border-color:rgba(52,211,153,.5);color:var(--green);background:rgba(52,211,153,.08);font-weight:700}
+  .arrow{
+    color:var(--amber);font-size:13px;margin-left:6px;white-space:nowrap;
+  }
+
+  /* ---------- 按钮 ---------- */
+  .btn{
+    display:inline-flex;align-items:center;gap:10px;
+    background:linear-gradient(135deg,var(--purple) 0%,#a855f7 100%);
+    color:#fff;text-decoration:none;font-weight:700;font-size:17px;
+    padding:15px 30px;border-radius:100px;margin-top:6px;
+    box-shadow:0 8px 26px rgba(139,92,246,.32);
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(139,92,246,.42)}
+  .btn.ghost{
+    background:transparent;border:1px solid var(--line);color:var(--dim);
+    box-shadow:none;font-weight:600;font-size:15px;padding:12px 22px;
+  }
+  .btn.ghost:hover{border-color:var(--purple);color:var(--txt);transform:none;box-shadow:none}
+
+  code{
+    background:#1a1a28;border:1px solid #2e2e46;border-radius:6px;
+    padding:2px 7px;font-size:.88em;color:#c4b5fd;
+    font-family:"Cascadia Mono",Consolas,monospace;
+  }
+  .path{
+    display:block;background:#0c0c14;border:1px solid var(--line);
+    border-left:3px solid var(--purple);border-radius:8px;
+    padding:13px 16px;margin:12px 0;color:var(--dim);font-size:15px;
+  }
+  .path b{color:var(--txt)}
+
+  /* ---------- 警示 ---------- */
+  .warn{
+    border-left:3px solid var(--amber);background:rgba(251,191,36,.06);
+    border-radius:8px;padding:15px 18px;margin:16px 0;font-size:15.5px;
+  }
+  .warn .wtitle{color:var(--amber);font-weight:700;display:block;margin-bottom:5px}
+  .danger{
+    border-left:3px solid var(--red);background:rgba(248,113,113,.06);
+    border-radius:8px;padding:15px 18px;margin:16px 0;font-size:15.5px;
+  }
+  .danger .wtitle{color:var(--red);font-weight:700;display:block;margin-bottom:5px}
+  .tip{
+    border-left:3px solid var(--green);background:rgba(52,211,153,.06);
+    border-radius:8px;padding:15px 18px;margin:16px 0;font-size:15.5px;
+  }
+  .tip .wtitle{color:var(--green);font-weight:700;display:block;margin-bottom:5px}
+
+  .faq{margin-top:44px}
+  .faq h2{
+    font-size:clamp(21px,2vw,28px);margin:0 0 22px;font-weight:800;
+  }
+  .qa{
+    background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;padding:18px 22px;margin-bottom:14px;
+  }
+  .qa .q{font-weight:700;color:var(--txt);margin-bottom:8px}
+  .qa .a{color:var(--dim);font-size:15.5px;margin:0}
+
+  .footer{
+    margin-top:44px;padding-top:26px;border-top:1px solid var(--line);
+    color:#6b6b85;font-size:14px;
+  }
+  ul{margin:10px 0;padding-left:22px}
+  li{margin:6px 0}
+  a{color:var(--purple)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <span class="kicker">GITHUB TOKEN 获取</span>
+  <h1>拿到那串 <em>token</em>，其实只要 4 下点击</h1>
+  <p class="lede">token 就是一串临时密码，借它让云端帮你编译中文 dll。用完删掉就行，不是什么复杂的东西。</p>
+
+  <div class="metabar">
+    <div class="meta">预计耗时 <b>1 分钟</b></div>
+    <div class="meta">需要点击 <b>4 下</b></div>
+    <div class="meta">前提 <b>有个 GitHub 账号</b></div>
+  </div>
+</header>
+
+<!-- 步骤 0 -->
+<div class="step">
+  <div class="stephead">
+    <div class="num"><span>0</span></div>
+    <h2 class="steptitle">先确认你有 GitHub 账号，并且已经登录</h2>
+  </div>
+  <div class="stepbody">
+    <p>打开 <a href="https://github.com" target="_blank">github.com</a>，看右上角：</p>
+    <div class="mock">
+      <div class="mtag">示意图 · 不是真实截图</div>
+      <div class="mrow">
+        <span class="mlabel">右上角显示你的头像</span>
+        <span class="mval ok">已登录 ✓</span>
+      </div>
+      <div class="mrow">
+        <span class="mlabel">右上角是 <b>Sign up</b> / <b>Sign in</b></span>
+        <span class="mval hot">还没账号 → 先注册</span>
+      </div>
+    </div>
+    <div class="tip">
+      <span class="wtitle">没有账号的话</span>
+      去 <a href="https://github.com/signup" target="_blank">github.com/signup</a> 免费注册，填邮箱、密码、用户名，跟着走完大概 2 分钟。注册完回到这一步继续。
+    </div>
+    <label class="checkline"><input type="checkbox" data-k="s0"> 我登录好了</label>
+  </div>
+</div>
+
+<!-- 步骤 1 -->
+<div class="step">
+  <div class="stephead">
+    <div class="num"><span>1</span></div>
+    <h2 class="steptitle">点这个按钮，打开生成页面</h2>
+  </div>
+  <div class="stepbody">
+    <p>名字和说明我已经帮你填好了，打开后不用管这两项：</p>
+    <a class="btn" href="https://github.com/settings/personal-access-tokens/new?name=REFramework-ZH&description=REFramework%20zh-CN%20cloud%20build" target="_blank">
+      打开 GitHub 生成页面 →
+    </a>
+    <p style="margin-top:14px;color:var(--dim);font-size:15px">
+      如果按钮没反应，手动复制这个网址到浏览器地址栏：<br>
+      <code>github.com/settings/personal-access-tokens/new</code>
+    </p>
+    <label class="checkline"><input type="checkbox" data-k="s1"> 页面打开了</label>
+  </div>
+</div>
+
+<!-- 步骤 2 -->
+<div class="step">
+  <div class="stephead">
+    <div class="num"><span>2</span></div>
+    <h2 class="steptitle">页面上有两处要你选，其余都不用动</h2>
+  </div>
+  <div class="stepbody">
+    <p>往下滚，找到 <b>Repository access</b>（仓库范围）这一块 —— <b style="color:#fbbf24">这一步最容易选错</b>：</p>
+    <div class="mock">
+      <div class="mtag">示意图 · 不是真实截图</div>
+      <div class="mrow">
+        <span class="mlabel">Resource owner
+          <span class="mhint">资源所有者 —— 默认就是你自己的账号</span>
+        </span>
+        <span class="mval">保持默认，别动</span>
+      </div>
+      <div class="mrow">
+        <span class="mlabel">Repository access
+          <span class="mhint">选【第一个】All repositories</span>
+        </span>
+        <span class="mval ok">All repositories <span class="arrow">← 选这个</span></span>
+      </div>
+      <div class="mrow">
+        <span class="mlabel">Only select repositories
+          <span class="mhint">【别选这个】现在选它必然失败，原因见下</span>
+        </span>
+        <span class="mval">不选</span>
+      </div>
+      <div class="mrow">
+        <span class="mlabel">Expiration
+          <span class="mhint">有效期</span>
+        </span>
+        <span class="mval">30 days（默认，别改）</span>
+      </div>
+    </div>
+
+    <div class="danger">
+      <span class="wtitle">为什么不能选 Only select repositories</span>
+      这个 token 要做的事是<b>先 fork 一个仓库到你名下</b>。但你<b>还没 fork</b>，所以：
+      <ul style="margin:10px 0 6px">
+        <li>选 Only select 后去搜 <code>REFramework</code> —— <b>搜不到</b>，因为你名下没有这个仓库；</li>
+        <li>就算勉强选了上游那个，fork 出来的<b>新仓库也不会自动进入授权列表</b>。</li>
+      </ul>
+      结果就是脚本一上来就报 <code>403</code>。<b style="color:#f87171">这个 token 跑完就删，选 All 完全没问题。</b>
+    </div>
+
+    <label class="checkline"><input type="checkbox" data-k="s2"> 这里填好了</label>
+  </div>
+</div>
+
+<!-- 步骤 3 -->
+<div class="step">
+  <div class="stephead">
+    <div class="num"><span>3</span></div>
+    <h2 class="steptitle">开三个权限 —— 这步最容易漏</h2>
+  </div>
+  <div class="stepbody">
+    <p>继续往下，找到 <b>Permissions</b>（权限）。先点开 <b>Repository permissions</b> 前面的小箭头展开它：</p>
+    <div class="mock">
+      <div class="mtag">示意图 · 不是真实截图</div>
+      <div class="mrow">
+        <span class="mlabel">▸ Repository permissions
+          <span class="mhint">先点左边箭头展开这个列表</span>
+        </span>
+        <span class="mval">点开</span>
+      </div>
+      <div class="mrow" style="padding-left:16px">
+        <span class="mlabel">Actions</span>
+        <span class="mval hot">Read and write <span class="arrow">← 改这个</span></span>
+      </div>
+      <div class="mrow" style="padding-left:16px">
+        <span class="mlabel">Administration</span>
+        <span class="mval hot">Read and write <span class="arrow">← 改这个</span></span>
+      </div>
+      <div class="mrow" style="padding-left:16px">
+        <span class="mlabel">Contents</span>
+        <span class="mval hot">Read and write <span class="arrow">← 改这个</span></span>
+      </div>
+    </div>
+    <p style="margin-top:14px">每一项右边都是个下拉框，默认写着 <code>No access</code>，点开选 <b>Read and write</b>。三项都要改。</p>
+    <div class="danger">
+      <span class="wtitle">少了任何一项都会失败</span>
+      界面上权限是按字母排序的，别看串行。改完最好回头扫一眼，确认这三行右边都变成了 <b>Read and write</b>。
+    </div>
+    <label class="checkline"><input type="checkbox" data-k="s3"> 三项都改成 Read and write 了</label>
+  </div>
+</div>
+
+<!-- 步骤 4 -->
+<div class="step">
+  <div class="stephead">
+    <div class="num"><span>4</span></div>
+    <h2 class="steptitle">拉到最底下，点绿色的 Generate token</h2>
+  </div>
+  <div class="stepbody">
+    <p>页面最下面有个绿色按钮 <b>Generate token</b>，点它。</p>
+    <label class="checkline"><input type="checkbox" data-k="s4"> 点过了</label>
+  </div>
+</div>
+
+<!-- 步骤 5 -->
+<div class="step">
+  <div class="stephead">
+    <div class="num"><span>5</span></div>
+    <h2 class="steptitle">复制那串字符 —— 只显示这一次</h2>
+  </div>
+  <div class="stepbody">
+    <p>点完会跳出一个长串，长这样：</p>
+    <div class="path">
+      <b>github_pat_11A2B3C4D........................</b>
+    </div>
+    <p>旁边有个复制图标（两个小方块），点一下就复制好了。</p>
+    <div class="danger">
+      <span class="wtitle">关掉这个页面就再也看不到了</span>
+      一定要先复制再关。要是手快关了 —— 没关系，重新走一遍第 1 步再来一次，不扣分。
+    </div>
+    <div class="tip">
+      <span class="wtitle">别复制错了</span>
+      要的是那串 <b>github_pat_</b> 开头的长字符，不是上面你自己填的名字 <code>REFramework-ZH</code>。很多人第一次都复制成名字。
+    </div>
+    <label class="checkline"><input type="checkbox" data-k="s5"> 复制好了</label>
+  </div>
+</div>
+
+<!-- 步骤 6 -->
+<div class="step">
+  <div class="stephead">
+    <div class="num"><span>6</span></div>
+    <h2 class="steptitle">回到那个黑窗口，粘贴、回车</h2>
+  </div>
+  <div class="stepbody">
+    <p>双击运行：</p>
+    <div class="path">
+      <b>D:\workspace\projects\2026-09-14-reframework-zh\编译中文dll.bat</b>
+    </div>
+    <p>窗口会问你要 token，在光标处 <b>点右键</b>（CMD 里 Ctrl+V 不一定管用，右键是粘贴），然后回车。</p>
+    <p>之后就全自动了：fork → 推送 → 云端编译 → 下载 → 校验。大概 6 到 15 分钟，<b>期间别关窗口</b>。</p>
+    <div class="tip">
+      <span class="wtitle">怎么算跑完了</span>
+      看到 <b>校验通过</b> 和 <b>dist\cloud</b> 这个路径就成功了。要是中间红了，把窗口里的内容复制给 AI 看。
+    </div>
+    <label class="checkline"><input type="checkbox" data-k="s6"> 跑起来了</label>
+  </div>
+</div>
+
+<!-- 步骤 7 -->
+<div class="step">
+  <div class="stephead">
+    <div class="num"><span>7</span></div>
+    <h2 class="steptitle">跑完把这个 token 删掉</h2>
+  </div>
+  <div class="stepbody">
+    <p>回 <a href="https://github.com/settings/personal-access-tokens" target="_blank">这个页面</a>，找到 REFramework-ZH，点 <b>Delete</b>（或 Revoke）。</p>
+    <p style="color:var(--dim);font-size:15px">它的使命已经完成了。留着就是个能改你仓库的钥匙，删掉最干净。</p>
+    <label class="checkline"><input type="checkbox" data-k="s7"> 删掉了</label>
+  </div>
+</div>
+
+<div class="danger" style="border-width:2px">
+  <span class="wtitle">2026-09-14 实测更新：请直接用 Classic token，跳过下面第 1–4 步</span>
+  你的账号（UPDZG）用 Fine-grained token 连续两次在 fork 这步被拒（403），
+  权限和范围都核对过没问题 —— 是这类 token 本身在这账号上行不通。<br><br>
+  <b style="color:#f87171">直接看下面「Classic token 通道」，3 个勾选、30 秒搞定。</b>
+  拿到 <code>ghp_</code> 开头的那串发我就行。
+</div>
+
+<div class="faq">
+  <h2>Classic token 通道（推荐，实测可行）</h2>
+
+  <div class="step">
+    <div class="stephead">
+      <div class="num"><span>C1</span></div>
+      <h2 class="steptitle">打开 classic 生成页</h2>
+    </div>
+    <div class="stepbody">
+      <p>这个页面是老式界面，全是复选框，没有"仓库范围"那套东西，不容易出错：</p>
+      <a class="btn" href="https://github.com/settings/tokens/new" target="_blank">
+        打开 Classic token 生成页 →
+      </a>
+      <p style="margin-top:14px;color:var(--dim);font-size:15px">
+        网址：<code>github.com/settings/tokens/new</code>
+      </p>
+      <label class="checkline"><input type="checkbox" data-k="c1"> 页面打开了</label>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="stephead">
+      <div class="num"><span>C2</span></div>
+      <h2 class="steptitle">这样填</h2>
+    </div>
+    <div class="stepbody">
+      <div class="mock">
+        <div class="mtag">示意图 · 不是真实截图</div>
+        <div class="mrow">
+          <span class="mlabel">Note（备注）</span>
+          <span class="mval hot">REFramework-ZH</span>
+        </div>
+        <div class="mrow">
+          <span class="mlabel">Expiration（有效期）</span>
+          <span class="mval">30 days（默认）</span>
+        </div>
+        <div class="mrow">
+          <span class="mlabel">☑ <b>repo</b>
+            <span class="mhint">勾这一项，它下面的子项会自动全勾上</span>
+          </span>
+          <span class="mval ok">必勾</span>
+        </div>
+        <div class="mrow">
+          <span class="mlabel">☑ <b>workflow</b>
+            <span class="mhint">在列表更下面，单独的一项，别漏</span>
+          </span>
+          <span class="mval ok">必勾</span>
+        </div>
+        <div class="mrow">
+          <span class="mlabel">其余全部</span>
+          <span class="mval">都不勾</span>
+        </div>
+      </div>
+      <div class="warn">
+        <span class="wtitle">两个都要勾</span>
+        <b>repo</b> 管读写仓库，<b>workflow</b> 管触发云端编译。少勾 workflow 会导致推送成功但编译不启动。
+      </div>
+      <label class="checkline"><input type="checkbox" data-k="c2"> 填好了</label>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="stephead">
+      <div class="num"><span>C3</span></div>
+      <h2 class="steptitle">拉到底生成，复制 ghp_ 开头那串</h2>
+    </div>
+    <div class="stepbody">
+      <p>点最下面的绿色 <b>Generate token</b>，然后复制：</p>
+      <div class="path">
+        <b>ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</b>
+      </div>
+      <p>把这串发给我，剩下的我来跑。</p>
+      <label class="checkline"><input type="checkbox" data-k="c3"> 拿到了</label>
+    </div>
+  </div>
+</div>
+
+<div class="faq">
+  <h2>可能卡住的地方</h2>
+
+  <div class="qa">
+    <div class="q">提示"token 看起来不对"？</div>
+    <p class="a">九成是复制成了令牌的<b>名字</b>。要的是点 Generate token 之后才出现、<code>github_pat_</code> 开头的那串。名字是你自己打的字。</p>
+  </div>
+
+  <div class="qa">
+    <div class="q">找不到 Permissions 在哪？</div>
+    <p class="a">它在页面挺靠下的位置，在 Repository access 下面。要先把 <b>Repository permissions</b> 左边的小三角点开，里面的权限才会列出来。</p>
+  </div>
+
+  <div class="qa">
+    <div class="q">要不要先手动 fork REFramework？</div>
+    <p class="a">不用，脚本会自动 fork。正因为它要自动 fork，仓库范围才必须选 <b>All repositories</b> —— 只在下拉里选了某个具体仓库的话，fork 出来那个新仓库不在授权列表里，会直接 403。</p>
+  </div>
+
+  <div class="qa">
+    <div class="q">提示"token 的仓库范围不对"？</div>
+    <p class="a">就是上面第 2 步选了 Only select repositories。重新生成一个，改选 <b>All repositories</b> 即可，其他都不用动。</p>
+  </div>
+
+  <div class="qa">
+    <div class="q">这 token 会不会泄露我的东西？</div>
+    <p class="a">它只能动你授权的仓库，看不到你的密码、邮件、私人资料。而且你跑完就删了。真不放心，就把有效期设成 1 天。</p>
+  </div>
+
+  <div class="qa">
+    <div class="q">我还是搞不定</div>
+    <p class="a">那就换个办法：把 token 直接发给 AI，让 AI 替你跑剩下的全部步骤。代价是 token 会留在聊天记录里 —— 所以跑完<b>一定</b>要去第 7 步那个页面删掉它。</p>
+  </div>
+</div>
+
+<div class="footer">
+  页面上的界面图都是示意，标注了"不是真实截图"，用来说明点哪里，不是 GitHub 的实际画面。<br>
+  操作路径依据 GitHub 官方文档：Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token。
+</div>
+
+</div>
+
+<script>
+(function(){
+  var KEY = 'ref-zh-token-guide';
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch(e){}
+
+  var boxes = document.querySelectorAll('.checkline input');
+  function applyState(box, on){
+    box.checked = on;
+    var step = box.closest('.step');
+    if (step) step.classList.toggle('done', on);
+  }
+  function persist(){
+    var out = {};
+    boxes.forEach(function(b){ out[b.dataset.k] = b.checked; });
+    try { localStorage.setItem(KEY, JSON.stringify(out)); } catch(e){}
+  }
+  boxes.forEach(function(b){
+    if (saved[b.dataset.k]) applyState(b, true);
+    b.addEventListener('change', function(){
+      applyState(b, b.checked);
+      persist();
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+name: Build ZH-CN
+
+# 只构建核心 dll 与中文词典，跳过 csharp-api / dev audit，比官方 dev-release 快。
+# 推到 zh-cn 分支即自动触发，也可在 Actions 页面手动 Run workflow。
+on:
+  push:
+    branches: [zh-cn]
+  workflow_dispatch:
+
+env:
+  BUILD_TYPE: Release
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Configure CMake
+        run: cmake -S ${{github.workspace}} -B ${{github.workspace}}/build -G "Visual Studio 18 2026" -A x64 -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} -DDEVELOPER_MODE=ON "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"
+
+      - name: Build
+        run: cmake --build ${{github.workspace}}/build --config ${{env.BUILD_TYPE}} --target REFramework
+
+      - name: Package
+        shell: bash
+        run: |
+          set -e
+          echo "${{ github.sha }}" > "${{ github.workspace }}/reframework_revision.txt"
+          mkdir -p "${{ github.workspace }}/out/reframework/lang" "${{ github.workspace }}/out/reframework/autorun"
+          cp "${{ github.workspace }}/build/bin/REFramework/dinput8.dll" "${{ github.workspace }}/out/"
+          cp "${{ github.workspace }}/reframework_revision.txt" "${{ github.workspace }}/out/"
+          # 词典随包分发：放到 <游戏目录>/reframework/lang/ 即可生效
+          cp "${{ github.workspace }}/lang/zh-CN.txt" "${{ github.workspace }}/out/reframework/lang/"
+          cp "${{ github.workspace }}/autorun/000_zh_cn.lua" "${{ github.workspace }}/out/reframework/autorun/"
+          cp "${{ github.workspace }}/autorun/zh_cn_dict.lua" "${{ github.workspace }}/out/reframework/autorun/"
+
+      - name: Upload dinput8.dll
+        uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1
+        with:
+          name: dinput8-dll
+          path: ${{github.workspace}}/out/dinput8.dll
+          if-no-files-found: error
+
+      - name: Upload full package
+        uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1
+        with:
+          name: REFramework-zh-CN
+          path: ${{github.workspace}}/out/
+          if-no-files-found: error
