@@ -61,10 +61,10 @@ jobs:
             }
           }
           Write-Host "Using CMake Generator: $gen"
-          cmake -S "${{ github.workspace }}" -B "${{ github.workspace }}/build" -G "$gen" -A x64 -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} -DDEVELOPER_MODE=ON "-DCMAKE_POLICY_VERSION_MINIMUM=3.5" "-DCMAKE_CXX_FLAGS=/utf-8"
+          cmake -S "${{ github.workspace }}" -B "${{ github.workspace }}/build" -G "$gen" -A x64 -T host=x64 -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} -DDEVELOPER_MODE=ON "-DCMAKE_POLICY_VERSION_MINIMUM=3.5" "-DCMAKE_CXX_FLAGS=/utf-8"
 
       - name: Build REFramework (dinput8.dll)
-        run: cmake --build "${{ github.workspace }}/build" --config ${{ env.BUILD_TYPE }} --target REFramework
+        run: cmake --build "${{ github.workspace }}/build" --config ${{ env.BUILD_TYPE }} --target REFramework -- /m:2 /p:CL_MPCount=2
 
       - name: Package REFramework-DD2-zh-TW
         shell: bash
