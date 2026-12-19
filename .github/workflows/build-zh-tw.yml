@@ -22,6 +22,26 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Fetch dependency submodules
+        shell: bash
+        run: |
+          set -e
+          fetch_dep() {
+            local name="$1" repo="$2" sha="$3"
+            if [ ! -d "dependencies/${name}" ] || [ -z "$(ls -A "dependencies/${name}" 2>/dev/null)" ]; then
+              echo "Fetching ${name} (${repo}@${sha})..."
+              curl -fsSL "https://codeload.github.com/${repo}/zip/${sha}" -o "/tmp/${name}.zip"
+              rm -rf "/tmp/${name}_extract" "dependencies/${name}"
+              unzip -q "/tmp/${name}.zip" -d "/tmp/${name}_extract"
+              mv "/tmp/${name}_extract"/* "dependencies/${name}"
+              rm -rf "/tmp/${name}.zip" "/tmp/${name}_extract"
+            fi
+          }
+          fetch_dep glm g-truc/glm bf71a834948186f4097caa076cd2663c69a10e1e
+          fetch_dep imgui ocornut/imgui 85b2fe8486190fa9326565a2fb5fccb6caea4396
+          fetch_dep minhook TsudaKageyu/minhook 98b74f1fc12d00313d91f10450e5b3e0036175e3
+          fetch_dep spdlog gabime/spdlog 7c02e204c92545f869e2f04edaab1f19fe8b19fd
+
       - name: Configure CMake
         shell: pwsh
         run: |
@@ -34,7 +54,7 @@ jobs:
             }
           }
           Write-Host "Using CMake Generator: $gen"
-          cmake -S "${{ github.workspace }}" -B "${{ github.workspace }}/build" -G "$gen" -A x64 -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} -DDEVELOPER_MODE=ON "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"
+          cmake -S "${{ github.workspace }}" -B "${{ github.workspace }}/build" -G "$gen" -A x64 -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} -DDEVELOPER_MODE=ON "-DCMAKE_POLICY_VERSION_MINIMUM=3.5" "-DCMAKE_CXX_FLAGS=/utf-8"
 
       - name: Build REFramework (dinput8.dll)
         run: cmake --build "${{ github.workspace }}/build" --config ${{ env.BUILD_TYPE }} --target REFramework
