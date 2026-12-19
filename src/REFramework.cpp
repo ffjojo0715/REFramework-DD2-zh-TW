@@ -1630,6 +1630,28 @@ void REFramework::init_fonts() {
         }
     };
 
+    auto load_tc_fallback_font = [&]() {
+        try {
+            wchar_t windows_dir[MAX_PATH]{};
+            if (GetWindowsDirectoryW(windows_dir, MAX_PATH) == 0) {
+                return;
+            }
+
+            const auto msjh_path = std::filesystem::path(windows_dir) / "Fonts" / "msjh.ttc";
+
+            if (std::filesystem::exists(msjh_path)) {
+                spdlog::info("Merging Traditional Chinese fallback font from: {}", msjh_path.string());
+
+                ImFontConfig cfg{};
+                cfg.FontDataOwnedByAtlas = true;
+                cfg.MergeMode = true;
+                fonts->AddFontFromFileTTF(msjh_path.string().c_str(), m_font_size, &cfg);
+            }
+        } catch (const std::exception& e) {
+            spdlog::warn("Failed to load Traditional Chinese fallback font: {}", e.what());
+        }
+    };
+
     if (m_default_font_file != "DEFAULT" && fs::exists(font_path)) {
         if (!loaded_fonts.contains(m_default_font_file)) {
             ImFontConfig cfg{};
@@ -1660,6 +1682,7 @@ void REFramework::init_fonts() {
                 spdlog::info("Loaded default font: {}", m_default_font_file);
             }
 
+            load_tc_fallback_font();
             load_seguiemj_font();
         }
         

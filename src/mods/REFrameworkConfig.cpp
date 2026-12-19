@@ -45,7 +45,7 @@ std::optional<std::string> REFrameworkConfig::on_initialize() {
     for (const auto& entry : fs::directory_iterator(fonts_path)) {
         if (fs::is_regular_file(entry)) {
             const auto ext = entry.path().extension();
-            if (ext == ".otf" || ext == ".ttf") {
+            if (ext == ".otf" || ext == ".ttf" || ext == ".ttc") {
                 fonts.push_back(entry.path().filename().string());
             }
         }

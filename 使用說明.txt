@@ -1,0 +1,21 @@
+REFramework 繁體中文版（Dragon's Dogma 2 適用）
+==================================================
+
+【安裝方式】
+1. 先備份你原本遊戲資料夾裡的 dinput8.dll。
+2. 將本壓縮包內的所有檔案解壓縮到《龍族教義 2》遊戲主目錄（DD2.exe 所在資料夾）：
+   - dinput8.dll
+   - reframework/lang/zh-TW.txt
+   - reframework/autorun/000_zh_tw.lua
+3. 啟動遊戲，按 Insert 開啟 REFramework 選單。
+   - 若你的 Windows 為繁體中文系統，會自動切換為 zh-TW。
+   - 也可在「設定 (Configuration) -> 語言 (Language)」中手動切換 zh-TW / English。
+   - 已內建 Windows 微軟正黑體 (msjh.ttc) 回退字型支援，不會出現繁體字問號亂碼。
+
+【只關掉 Lua MOD 漢化或框架漢化】
+- 關閉第三方 Lua MOD 漢化：在「腳本生成介面 -> 繁體中文介面漢化」取消勾選「啟用漢化」，或刪除 reframework/autorun/000_zh_tw.lua。
+- 切換回英文框架選單：在「設定 -> 語言」改回 English。
+
+【來源與授權】
+- 上游專案：https://github.com/praydog/REFramework (MIT License)
+- 中文化架構參考：https://github.com/UPDZG/REFramework-zh (MIT License)
