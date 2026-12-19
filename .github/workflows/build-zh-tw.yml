@@ -13,8 +13,27 @@ env:
 
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: windows-2022
     steps:
+      - name: Expand Windows pagefile for heavy C++ templates
+        shell: pwsh
+        run: |
+          try {
+            $cs = Get-CimInstance -ClassName Win32_ComputerSystem
+            if ($cs.AutomaticManagedPagefile) {
+              Set-CimInstance -InputObject $cs -Property @{ AutomaticManagedPagefile = $false }
+            }
+            $pf = Get-CimInstance -ClassName Win32_PageFileSetting | Where-Object { $_.Name -like "C:*" }
+            if ($pf) {
+              Set-CimInstance -InputObject $pf -Property @{ InitialSize = 16384; MaximumSize = 24576 }
+            } else {
+              New-CimInstance -ClassName Win32_PageFileSetting -Property @{ Name = "C:\pagefile.sys"; InitialSize = 16384; MaximumSize = 24576 } | Out-Null
+            }
+            Write-Host "Pagefile configured."
+          } catch {
+            Write-Host "Pagefile config skipped: $_"
+          }
+
       - name: Checkout
         uses: actions/checkout@v4
         with:
